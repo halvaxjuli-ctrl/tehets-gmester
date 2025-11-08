@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+}
+
+
+function continueLevel(){
+levelupSec.classList.add('hidden');
+quizSec.classList.remove('hidden');
+updateLevelUI();
+setInLevelProgress();
+renderQuestion();
+}
+
+
+function resultMessage(points){
+if(points >= 13) return 'Igazi Tehetségmester! Renzulli is büszke lenne rád.';
+if(points >= 8) return 'Mentor-szint – biztos tudás és érzékenység jellemez.';
+return 'Tehetségfigyelő vagy – jó úton haladsz.';
+}
+
+
+const STORAGE_KEY = 'tm_leaderboard_v1';
+function loadBoard(){
+try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }catch{ return [] }
+}
+function saveBoard(rows){
+localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+}
+function addToBoard(name, points){
+const rows = loadBoard();
+rows.push({ name, points, ts: Date.now() });
+rows.sort((a,b)=> b.points - a.points || a.ts - b.ts);
+saveBoard(rows.slice(0,50));
+}
+function formatDate(ts){
+const d = new Date(ts);
+const y = d.getFullYear();
+const m = String(d.getMonth()+1).padStart(2,'0');
+const day = String(d.getDate()).padStart(2,'0');
+return `${y}.${m}.${day}.`;
+}
+function renderBoard(){
+const rows = loadBoard();
+boardBody.innerHTML = '';
+rows.forEach((r,i)=>{
+const tr = document.createElement('tr');
+tr.innerHTML = `<td>${i+1}</td><td>${r.name}</td><td>${r.points}/15</td><td>${formatDate(r.ts)}</td>`;
+boardBody.appendChild(tr);
+});
+}
+
+
+function showResult(){
+quizSec.classList.add('hidden');
+levelupSec.classList.add('hidden');
+resultSec.classList.remove('hidden');
+document.getElementById('finalTitle').textContent = `Pontszámod: ${score}/15`;
+finalMsg.textContent = resultMessage(score);
+addToBoard(nickname, score);
+renderBoard();
+}
+
+
+function resetToStart(){
+startSec.classList.remove('hidden');
+quizSec.classList.add('hidden');
+levelupSec.classList.add('hidden');
+resultSec.classList.add('hidden');
+progressBar.style.width = '0%';
+inLevelProgress.style.width = '0%';
+document.getElementById('nickname').focus();
+}
+
+
+// ====== ESEMÉNYEK ======
+startBtn.addEventListener('click', ()=>{
+if(!document.getElementById('nickname').value.trim()){
+alert('Kérlek, adj meg egy becenevet a ranglistához!');
+return;
+}
+startGame();
+});
+nextBtn.addEventListener('click', next);
+continueBtn.addEventListener('click', continueLevel);
+playAgainBtn.addEventListener('click', ()=>{ resetToStart(); });
+clearBoardBtn.addEventListener('click', ()=>{
+if(confirm('Biztosan törlöd a helyi ranglistát?')){
+localStorage.removeItem(STORAGE_KEY);
+renderBoard();
+}
+});
+
+
+// Billentyű rövidítések: Enter = tovább, 1-4 = válasz
+document.addEventListener('keydown', (e)=>{
+if(resultSec.classList.contains('hidden') && quizSec && !quizSec.classList.contains('hidden')){
+if(['1','2','3','4'].includes(e.key)){
+const idx = Number(e.key)-1; // 0..3
+selectOption(idx);
+}
+if(e.key === 'Enter' && !nextBtn.disabled){ next(); }
+}
+});
+
+
+// Első betöltéskor
+renderBoard();
+</script>
+</body>
+</html>
